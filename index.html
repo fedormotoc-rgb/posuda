@@ -63,7 +63,7 @@
     const BIN_ID = "6b31512f20bef432c7484c8a";
     const MASTER_KEY = "$2a$10$BCOmagIKa/QOuEb7acgvJO0RD2HzzbnEJU4T5807h86SSaJg7Z0fW";
 
-    const API_URL = ["https:/", "api.jsonbin.io", "v3", "b", BIN_ID].join("/");
+        const API_URL = "https:/" + "/api.jsonbin.io/v3/b/" + BIN_ID;
     const HEADERS = {
         "Content-Type": "application/json",
         "X-Master-Key": MASTER_KEY
