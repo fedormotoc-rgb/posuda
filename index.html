@@ -60,7 +60,15 @@
     </div>
 </div>
 <script>
-const DB_URL = "https://" + "posuda-game-default-rtdb" + ".firebase" + "https://io.com";
+    const SUPABASE_URL = "https://" + "wibkftqlsngshhhntilt.supabase.co/rest/v1/dish_game?id=eq.1";
+    const SUPABASE_KEY = "https://wibkftqlsngshhhntilt.supabase.co/rest/v1/";
+
+    const HEADERS = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json"
+    };
+
     const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
     const DEFAULT_STATE = {
@@ -74,16 +82,18 @@ const DB_URL = "https://" + "posuda-game-default-rtdb" + ".firebase" + "https://
         },
         logs: []
     };
+
     let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let isSaving = false;
 
     async function loadFromCloud() {
         if (isSaving) return;
         try {
-            const res = await fetch(DB_URL);
-            const data = await res.json();
-            if (data && data.players) {
-                state = data;
+            const res = await fetch(SUPABASE_URL, { headers: HEADERS });
+            if (!res.ok) throw new Error();
+            const rows = await res.json();
+            if (rows && rows[0] && rows[0].data && rows[0].data.players) {
+                state = rows[0].data;
                 if (!state.logs) state.logs = [];
             } else {
                 await saveToCloud();
@@ -94,7 +104,7 @@ const DB_URL = "https://" + "posuda-game-default-rtdb" + ".firebase" + "https://
             render();
         } catch (e) {
             const status = document.getElementById('syncStatus');
-            status.textContent = '🔴 Нет связи с облаком';
+            status.textContent = '🔴 Ошибка ключа или связи';
             status.style.color = '#ef4444';
         }
     }
@@ -104,14 +114,15 @@ const DB_URL = "https://" + "posuda-game-default-rtdb" + ".firebase" + "https://
         document.getElementById('syncStatus').textContent = '🔄 Сохранение...';
         render();
         try {
-            await fetch(DB_URL, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(state)
+            const res = await fetch(SUPABASE_URL, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ data: state })
             });
+            if (!res.ok) throw new Error();
             document.getElementById('syncStatus').textContent = '🟢 Синхронизировано со всеми';
         } catch (e) {
-            alert('Не удалось сохранить в облако. Проверь интернет!');
+            alert('Не удалось сохранить в облако. Проверь ключ SUPABASE_KEY!');
         }
         isSaving = false;
     }
