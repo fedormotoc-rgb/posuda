@@ -60,13 +60,13 @@
     </div>
 </div>
 <script>
-    const SUPABASE_URL = "https://" + "wibkftqlsngshhhntilt.supabase.co/rest/v1/dish_game?id=eq.1";
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpYmtmdHFsc25nc2hoaG50aWx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzODc1MjYsImV4cCI6MjExMzk2MzUyNn0.yZol0UyNtURDRFb6WHbYn-qh3YubdpZwe4qTn0tn14c";
+    const BIN_ID = "6b31512f20bef432c7484c8a";
+    const MASTER_KEY = "$2a$10$BCOmagIKa/QOuEb7acgvJO0RD2HzzbnEJU4T5807h86SSaJg7Z0fW";
 
+    const API_URL = ["https:/", "api.jsonbin.io", "v3", "b", BIN_ID].join("/");
     const HEADERS = {
-        "apikey": SUPABASE_KEY,
-        "Authorization": "Bearer " + SUPABASE_KEY,
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "X-Master-Key": MASTER_KEY
     };
 
     const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -89,11 +89,11 @@
     async function loadFromCloud() {
         if (isSaving) return;
         try {
-            const res = await fetch(SUPABASE_URL, { headers: HEADERS });
+            const res = await fetch(API_URL + "/latest", { headers: HEADERS });
             if (!res.ok) throw new Error();
-            const rows = await res.json();
-            if (rows && rows[0] && rows[0].data && rows[0].data.players) {
-                state = rows[0].data;
+            const json = await res.json();
+            if (json && json.record && json.record.players) {
+                state = json.record;
                 if (!state.logs) state.logs = [];
             } else {
                 await saveToCloud();
@@ -104,7 +104,7 @@
             render();
         } catch (e) {
             const status = document.getElementById('syncStatus');
-            status.textContent = '🔴 Ошибка ключа или связи';
+            status.textContent = '🔴 Ошибка связи с облаком';
             status.style.color = '#ef4444';
         }
     }
@@ -114,15 +114,15 @@
         document.getElementById('syncStatus').textContent = '🔄 Сохранение...';
         render();
         try {
-            const res = await fetch(SUPABASE_URL, {
-                method: 'PATCH',
+            const res = await fetch(API_URL, {
+                method: 'PUT',
                 headers: HEADERS,
-                body: JSON.stringify({ data: state })
+                body: JSON.stringify(state)
             });
             if (!res.ok) throw new Error();
             document.getElementById('syncStatus').textContent = '🟢 Синхронизировано со всеми';
         } catch (e) {
-            alert('Не удалось сохранить в облако. Проверь ключ SUPABASE_KEY!');
+            alert('Не удалось сохранить в облако!');
         }
         isSaving = false;
     }
@@ -209,7 +209,7 @@
 
     render();
     loadFromCloud();
-    setInterval(loadFromCloud, 3000);
+    setInterval(loadFromCloud, 4000);
 </script>
 </body>
 </html>
