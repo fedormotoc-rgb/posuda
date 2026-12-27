@@ -9,7 +9,8 @@
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; padding-bottom: 40px; }
         .container { max-width: 480px; margin: 0 auto; }
-        h1 { font-size: 22px; text-align: center; margin: 8px 0 16px; }
+        h1 { font-size: 22px; text-align: center; margin: 8px 0 4px; }
+        .sync-status { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 14px; font-weight: 600; }
         .box { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .box-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.5px; }
         .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
@@ -38,6 +39,7 @@
 <body>
 <div class="container">
     <h1>🍽 Битва за чистую раковину</h1>
+    <div class="sync-status" id="syncStatus">⏳ Подключение к облаку...</div>
     <div class="box">
         <div class="box-title">Кто моет сегодня?</div>
         <div class="days-grid" id="daysGrid"></div>
@@ -58,6 +60,7 @@
     </div>
 </div>
 <script>
+    const DB_URL = "https://firebaseio.com";
     const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
     const DEFAULT_STATE = {
@@ -71,9 +74,50 @@
         },
         logs: []
     };
-    let state = JSON.parse(localStorage.getItem('dishGame_final')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
-    function save() { localStorage.setItem('dishGame_final', JSON.stringify(state)); render(); }
-    function selectDay(idx) { state.selectedDay = idx; state.overridePerson = null; state.overrideReason = ''; save(); }
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let isSaving = false;
+
+    async function loadFromCloud() {
+        if (isSaving) return;
+        try {
+            const res = await fetch(DB_URL);
+            const data = await res.json();
+            if (data && data.players) {
+                state = data;
+                if (!state.logs) state.logs = [];
+            } else {
+                await saveToCloud();
+            }
+            const status = document.getElementById('syncStatus');
+            status.textContent = '🟢 Синхронизировано со всеми';
+            status.style.color = '#10b981';
+            render();
+        } catch (e) {
+            const status = document.getElementById('syncStatus');
+            status.textContent = '🔴 Нет связи с облаком';
+            status.style.color = '#ef4444';
+        }
+    }
+
+    async function saveToCloud() {
+        isSaving = true;
+        document.getElementById('syncStatus').textContent = '🔄 Сохранение...';
+        render();
+        try {
+            await fetch(DB_URL, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(state)
+            });
+            document.getElementById('syncStatus').textContent = '🟢 Синхронизировано со всеми';
+        } catch (e) {
+            alert('Не удалось сохранить в облако. Проверь интернет!');
+        }
+        isSaving = false;
+    }
+
+    function selectDay(idx) { state.selectedDay = idx; state.overridePerson = null; state.overrideReason = ''; saveToCloud(); }
+
     function useCard(player, type) {
         const d = state.selectedDay;
         const scheduled = SCHEDULE[d];
@@ -93,23 +137,30 @@
             state.overrideReason = player + ' развернул(а) очередь («Реверс»)';
             addLog('🔄 ' + DAYS[d] + ': ' + player + ' применил(а) «Реверс» → моет ' + prevPerson);
         }
-        save();
+        saveToCloud();
     }
+
     function addBonus(player, type) {
         const p = state.players[player];
         if (p.freedom + p.reverse >= 3) { alert('Максимум 3 карточки на руках!'); return; }
         p[type]++;
         addLog('🏆 ' + player + ' получил(а) бонус: +1 ' + (type === 'freedom' ? '«Свободу»' : '«Реверс»'));
-        save();
+        saveToCloud();
     }
+
     function addLog(text) {
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         state.logs.unshift('[' + time + '] ' + text);
         if (state.logs.length > 20) state.logs.pop();
     }
+
     function resetGame() {
-        if (confirm('Точно сбросить все карточки и историю?')) { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); save(); }
+        if (confirm('Точно сбросить все карточки и историю для всей семьи?')) {
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveToCloud();
+        }
     }
+
     function render() {
         const daysGrid = document.getElementById('daysGrid');
         daysGrid.innerHTML = '';
@@ -131,20 +182,23 @@
             const isMyTurn = (scheduled === name && !state.overridePerson);
             const div = document.createElement('div');
             div.className = 'player-card';
-            div.innerHTML = '<div class="player-header"><span class="player-name">' + name + '</span><span class="card-count">Карт: ' + total + ' / 3</span></div>' +
-                '<div class="cards-row">' +
-                '<button class="action-btn btn-freedom" ' + (p.freedom === 0 || !isMyTurn ? 'disabled' : '') + ' onclick="useCard(\'' + name + '\', \'freedom\')"><span>🕊️ Свобода (' + p.freedom + ')</span><span style="font-size:10px;font-weight:400;">Скинуть на завтра</span></button>' +
-                '<button class="action-btn btn-reverse" ' + (p.reverse === 0 || !isMyTurn ? 'disabled' : '') + ' onclick="useCard(\'' + name + '\', \'reverse\')"><span>🔄 Реверс (' + p.reverse + ')</span><span style="font-size:10px;font-weight:400;">Скинуть на вчера</span></button>' +
-                '</div><div class="bonus-row">' +
-                '<button class="btn-bonus" ' + (total >= 3 ? 'disabled' : '') + ' onclick="addBonus(\'' + name + '\', \'freedom\')">+1 Свобода (15 дн.)</button>' +
-                '<button class="btn-bonus" ' + (total >= 3 ? 'disabled' : '') + ' onclick="addBonus(\'' + name + '\', \'reverse\')">+1 Реверс (15 дн.)</button>' +
-                '</div>';
+            div.innerHTML = `<div class="player-header"><span class="player-name">${name}</span><span class="card-count">Карт: ${total} / 3</span></div>` +
+                `<div class="cards-row">` +
+                `<button class="action-btn btn-freedom" ${p.freedom === 0 || !isMyTurn ? 'disabled' : ''} onclick="useCard('${name}', 'freedom')"><span>🕊️ Свобода (${p.freedom})</span><span style="font-size:10px;font-weight:400;">Скинуть на завтра</span></button>` +
+                `<button class="action-btn btn-reverse" ${p.reverse === 0 || !isMyTurn ? 'disabled' : ''} onclick="useCard('${name}', 'reverse')"><span>🔄 Реверс (${p.reverse})</span><span style="font-size:10px;font-weight:400;">Скинуть на вчера</span></button>` +
+                `</div><div class="bonus-row">` +
+                `<button class="btn-bonus" ${total >= 3 ? 'disabled' : ''} onclick="addBonus('${name}', 'freedom')">+1 Свобода (15 дн.)</button>` +
+                `<button class="btn-bonus" ${total >= 3 ? 'disabled' : ''} onclick="addBonus('${name}', 'reverse')">+1 Реверс (15 дн.)</button>` +
+                `</div>`;
             playersList.appendChild(div);
         });
         const logList = document.getElementById('logList');
-        logList.innerHTML = state.logs.length ? state.logs.map(l => '<div class="log-item">' + l + '</div>').join('') : 'Пока никто не тратил карточки.';
+        logList.innerHTML = state.logs.length ? state.logs.map(l => `<div class="log-item">${l}</div>`).join('') : 'Пока никто не тратил карточки.';
     }
+
     render();
+    loadFromCloud();
+    setInterval(loadFromCloud, 3000);
 </script>
 </body>
 </html>
