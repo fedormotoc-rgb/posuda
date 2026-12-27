@@ -60,7 +60,7 @@
     </div>
 </div>
 <script>
-const DB_URL = "https://" + "https://firebaseio.com";
+const DB_URL = ["https:/", "https://firebaseio.com", "game.json"].join("/");
     const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
     const DEFAULT_STATE = {
