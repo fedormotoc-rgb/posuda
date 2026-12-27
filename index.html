@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Битва за чистую раковину</title>
+    <style>
+        :root { --bg: #f3f4f6; --card: #ffffff; --primary: #3b82f6; --freedom: #10b981; --reverse: #f59e0b; --text: #1f2937; --muted: #6b7280; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; padding-bottom: 40px; }
+        .container { max-width: 480px; margin: 0 auto; }
+        h1 { font-size: 22px; text-align: center; margin: 8px 0 16px; }
+        .box { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .box-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.5px; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+        .day-btn { padding: 10px 0; border: 1px solid #e5e7eb; background: #fff; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .day-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .duty-status { text-align: center; padding: 12px; background: #eff6ff; border-radius: 12px; }
+        .duty-person { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
+        .duty-note { font-size: 13px; color: var(--muted); }
+        .player-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+        .player-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .player-name { font-weight: 700; font-size: 16px; }
+        .card-count { font-size: 12px; background: #f3f4f6; padding: 4px 8px; border-radius: 8px; font-weight: 600; }
+        .cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .action-btn { border: none; border-radius: 10px; padding: 10px 8px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-freedom { background: var(--freedom); }
+        .btn-reverse { background: var(--reverse); }
+        .bonus-row { margin-top: 8px; display: flex; gap: 6px; }
+        .btn-bonus { flex: 1; background: #f3f4f6; color: var(--text); border: 1px solid #d1d5db; border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-bonus:disabled { opacity: 0.4; }
+        .log-list { max-height: 150px; overflow-y: auto; font-size: 13px; color: var(--muted); }
+        .log-item { padding: 6px 0; border-bottom: 1px solid #f3f4f6; }
+        .reset-btn { width: 100%; background: none; border: 1px solid #d1d5db; color: var(--muted); padding: 10px; border-radius: 10px; font-size: 13px; cursor: pointer; margin-top: 8px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🍽 Битва за чистую раковину</h1>
+    <div class="box">
+        <div class="box-title">Кто моет сегодня?</div>
+        <div class="days-grid" id="daysGrid"></div>
+        <div class="duty-status">
+            <div style="font-size: 12px; color: #6b7280;">Дежурный на выбранный день:</div>
+            <div class="duty-person" id="currentDutyName">—</div>
+            <div class="duty-note" id="dutyNote">По стандартному графику</div>
+        </div>
+    </div>
+    <div class="box">
+        <div class="box-title">Карточки игроков (макс. 3 шт.)</div>
+        <div id="playersList"></div>
+    </div>
+    <div class="box">
+        <div class="box-title">История ходов</div>
+        <div class="log-list" id="logList">Пока никто не тратил карточки.</div>
+        <button class="reset-btn" onclick="resetGame()">Сбросить игру к началу</button>
+    </div>
+</div>
+<script>
+    const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
+    const DEFAULT_STATE = {
+        selectedDay: (new Date().getDay() + 6) % 7,
+        overridePerson: null,
+        overrideReason: '',
+        players: {
+            'Стёпа': { freedom: 1, reverse: 1 },
+            'Василиса': { freedom: 1, reverse: 1 },
+            'Фёдор': { freedom: 1, reverse: 1 }
+        },
+        logs: []
+    };
+    let state = JSON.parse(localStorage.getItem('dishGame_final')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+    function save() { localStorage.setItem('dishGame_final', JSON.stringify(state)); render(); }
+    function selectDay(idx) { state.selectedDay = idx; state.overridePerson = null; state.overrideReason = ''; save(); }
+    function useCard(player, type) {
+        const d = state.selectedDay;
+        const scheduled = SCHEDULE[d];
+        if (scheduled !== player) { alert('Сейчас по графику день другого человека (' + scheduled + ')!'); return; }
+        if (type === 'freedom') {
+            if (d === 4) { alert('Нельзя использовать в пятницу — завтра дежурит Мама!'); return; }
+            const nextPerson = SCHEDULE[(d + 1) % 7];
+            state.players[player].freedom--;
+            state.overridePerson = nextPerson;
+            state.overrideReason = player + ' скинул(а) дежурство («Свобода»)';
+            addLog('🕊️ ' + DAYS[d] + ': ' + player + ' применил(а) «Свободу» → моет ' + nextPerson);
+        } else if (type === 'reverse') {
+            if (d === 6) { alert('Нельзя использовать в воскресенье — вчера дежурила Мама!'); return; }
+            const prevPerson = SCHEDULE[(d + 6) % 7];
+            state.players[player].reverse--;
+            state.overridePerson = prevPerson;
+            state.overrideReason = player + ' развернул(а) очередь («Реверс»)';
+            addLog('🔄 ' + DAYS[d] + ': ' + player + ' применил(а) «Реверс» → моет ' + prevPerson);
+        }
+        save();
+    }
+    function addBonus(player, type) {
+        const p = state.players[player];
+        if (p.freedom + p.reverse >= 3) { alert('Максимум 3 карточки на руках!'); return; }
+        p[type]++;
+        addLog('🏆 ' + player + ' получил(а) бонус: +1 ' + (type === 'freedom' ? '«Свободу»' : '«Реверс»'));
+        save();
+    }
+    function addLog(text) {
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.logs.unshift('[' + time + '] ' + text);
+        if (state.logs.length > 20) state.logs.pop();
+    }
+    function resetGame() {
+        if (confirm('Точно сбросить все карточки и историю?')) { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); save(); }
+    }
+    function render() {
+        const daysGrid = document.getElementById('daysGrid');
+        daysGrid.innerHTML = '';
+        DAYS.forEach((day, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'day-btn' + (idx === state.selectedDay ? ' active' : '');
+            btn.textContent = day;
+            btn.onclick = () => selectDay(idx);
+            daysGrid.appendChild(btn);
+        });
+        const scheduled = SCHEDULE[state.selectedDay];
+        document.getElementById('currentDutyName').textContent = state.overridePerson || scheduled;
+        document.getElementById('dutyNote').textContent = state.overrideReason || ('По графику (' + DAYS[state.selectedDay] + ')');
+        const playersList = document.getElementById('playersList');
+        playersList.innerHTML = '';
+        Object.keys(state.players).forEach(name => {
+            const p = state.players[name];
+            const total = p.freedom + p.reverse;
+            const isMyTurn = (scheduled === name && !state.overridePerson);
+            const div = document.createElement('div');
+            div.className = 'player-card';
+            div.innerHTML = '<div class="player-header"><span class="player-name">' + name + '</span><span class="card-count">Карт: ' + total + ' / 3</span></div>' +
+                '<div class="cards-row">' +
+                '<button class="action-btn btn-freedom" ' + (p.freedom === 0 || !isMyTurn ? 'disabled' : '') + ' onclick="useCard(\'' + name + '\', \'freedom\')"><span>🕊️ Свобода (' + p.freedom + ')</span><span style="font-size:10px;font-weight:400;">Скинуть на завтра</span></button>' +
+                '<button class="action-btn btn-reverse" ' + (p.reverse === 0 || !isMyTurn ? 'disabled' : '') + ' onclick="useCard(\'' + name + '\', \'reverse\')"><span>🔄 Реверс (' + p.reverse + ')</span><span style="font-size:10px;font-weight:400;">Скинуть на вчера</span></button>' +
+                '</div><div class="bonus-row">' +
+                '<button class="btn-bonus" ' + (total >= 3 ? 'disabled' : '') + ' onclick="addBonus(\'' + name + '\', \'freedom\')">+1 Свобода (15 дн.)</button>' +
+                '<button class="btn-bonus" ' + (total >= 3 ? 'disabled' : '') + ' onclick="addBonus(\'' + name + '\', \'reverse\')">+1 Реверс (15 дн.)</button>' +
+                '</div>';
+            playersList.appendChild(div);
+        });
+        const logList = document.getElementById('logList');
+        logList.innerHTML = state.logs.length ? state.logs.map(l => '<div class="log-item">' + l + '</div>').join('') : 'Пока никто не тратил карточки.';
+    }
+    render();
+</script>
+</body>
+</html>
