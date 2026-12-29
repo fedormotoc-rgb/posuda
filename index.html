@@ -10,7 +10,9 @@
         body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; padding-bottom: 40px; }
         .container { max-width: 480px; margin: 0 auto; }
         h1 { font-size: 22px; text-align: center; margin: 8px 0 4px; }
-        .sync-status { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 14px; font-weight: 600; }
+        .sync-status { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+        .user-bar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 8px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+        .logout-btn { background: #fee2e2; color: #dc2626; border: none; padding: 5px 10px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; }
         .box { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .box-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.5px; }
         .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
@@ -20,6 +22,7 @@
         .duty-person { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
         .duty-note { font-size: 13px; color: var(--muted); }
         .player-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+        .player-card.my-card { border: 2px solid var(--primary); background: #f8fafc; }
         .player-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
         .player-name { font-weight: 700; font-size: 16px; }
         .card-count { font-size: 12px; background: #f3f4f6; padding: 4px 8px; border-radius: 8px; font-weight: 600; }
@@ -35,12 +38,29 @@
         .log-list { max-height: 150px; overflow-y: auto; font-size: 13px; color: var(--muted); }
         .log-item { padding: 6px 0; border-bottom: 1px solid #f3f4f6; }
         .reset-btn { width: 100%; background: none; border: 1px solid #d1d5db; color: var(--muted); padding: 10px; border-radius: 10px; font-size: 13px; cursor: pointer; margin-top: 8px; }
+        .login-box { max-width: 340px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 20px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        .pin-input { width: 100%; font-size: 28px; text-align: center; letter-spacing: 8px; padding: 12px; border: 2px solid #d1d5db; border-radius: 12px; margin: 16px 0; font-weight: 700; }
+        .pin-input:focus { outline: none; border-color: var(--primary); }
+        .login-btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .login-err { color: #ef4444; font-size: 13px; margin-top: 10px; min-height: 18px; font-weight: 600; }
     </style>
 </head>
 <body>
-<div class="container">
+<div id="loginScreen" class="login-box">
+    <div style="font-size: 40px; margin-bottom: 8px;">🔐</div>
+    <h2 style="margin: 0 0 6px; font-size: 20px;">Семейный доступ</h2>
+    <div style="font-size: 13px; color: #6b7280;">Введи свой личный или общий ПИН-код</div>
+    <input type="password" id="pinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" onkeydown="if(event.key==='Enter') checkPin()">
+    <button class="login-btn" onclick="checkPin()">Войти</button>
+    <div id="loginErr" class="login-err"></div>
+</div>
+<div id="appScreen" class="container" style="display: none;">
     <h1>🍽 Битва за чистую раковину</h1>
     <div class="sync-status" id="syncStatus">⏳ Подключение к GitHub...</div>
+    <div class="user-bar">
+        <span>👤 Игрок: <strong id="currentUserLabel">—</strong></span>
+        <button class="logout-btn" onclick="logout()">Выйти</button>
+    </div>
     <div class="box">
         <div class="box-title">Кто моет сегодня?</div>
         <div class="days-grid" id="daysGrid"></div>
@@ -58,21 +78,60 @@
         <button class="share-btn" onclick="copyReport()">📋 Скопировать отчет для чата MAX</button>
         <div class="box-title">История ходов</div>
         <div class="log-list" id="logList">Пока никто не тратил карточки.</div>
-        <button class="reset-btn" onclick="resetGame()">Сбросить игру к началу</button>
+        <button class="reset-btn" id="resetBtn" onclick="resetGame()">Сбросить игру к началу</button>
     </div>
 </div>
 <script>
-        const GIST_ID = "16ba18636bb59ccd1e8c892d714560af";
+    const GIST_ID = "16ba18636bb59ccd1e8c892d714560af";
     const TOKEN_PART_1 = "ghp_b4PnCDngh6ja8Ruz";
     const TOKEN_PART_2 = "uXDW5yHtKfzv2L42cuU5";
 
     const GITHUB_TOKEN = TOKEN_PART_1 + TOKEN_PART_2;
-       const GIST_URL = "https:/" + "/api." + "github" + ".com/gists/" + GIST_ID;
+    const GIST_URL = "https:/" + "/api." + "github" + ".com/gists/" + GIST_ID;
+
     const HEADERS = {
         "Authorization": "token " + GITHUB_TOKEN,
         "Accept": "application/vnd.github.v3+json",
         "Content-Type": "application/json"
     };
+
+    const USERS_HASH = {
+        "a7ef8c9d43e19c49663c78223d9009893d7d623363f2b6b33a90c11b3b3d85c1": { name: "Фёдор", role: "player" },
+        "9a1b0f906f8c083440a2146c31f0b1f812b035b59268a136846a227319e3485c": { name: "Стёпа", role: "player" },
+        "845f59c41905e5b7c87e627e8d615c0e91a5d5b4e4c7353992e9b853f4338184": { name: "Василиса", role: "player" },
+        "322e4f8f53f4f40d5c84290997e60590b84b6b88e252432225360a0d5471e126": { name: "Мама", role: "admin" },
+        "b3f8c2a5a05c38b0c9f083e2112a5713726c8b683b648b630c540328a2e82e7b": { name: "Общий доступ", role: "admin" }
+    };
+
+    let currentUser = JSON.parse(localStorage.getItem('dishUser')) || null;
+
+    async function sha256(str) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("salt_" + str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function checkPin() {
+        const pin = document.getElementById('pinInput').value.trim();
+        const err = document.getElementById('loginErr');
+        if (pin.length !== 4) { err.textContent = "Введи 4 цифры"; return; }
+        const h = await sha256(pin);
+        if (USERS_HASH[h]) {
+            currentUser = USERS_HASH[h];
+            localStorage.setItem('dishUser', JSON.stringify(currentUser));
+            document.getElementById('pinInput').value = '';
+            err.textContent = '';
+            initApp();
+        } else {
+            err.textContent = "Неверный ПИН-код!";
+        }
+    }
+
+    function logout() {
+        currentUser = null;
+        localStorage.removeItem('dishUser');
+        document.getElementById('appScreen').style.display = 'none';
+        document.getElementById('loginScreen').style.display = 'block';
+    }
 
     const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
@@ -90,9 +149,10 @@
 
     let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let isSaving = false;
+    let syncTimer = null;
 
     async function loadFromCloud() {
-        if (isSaving) return;
+        if (!currentUser || isSaving) return;
         try {
             const res = await fetch(GIST_URL + "?t=" + Date.now(), { headers: HEADERS });
             if (!res.ok) throw new Error();
@@ -135,14 +195,17 @@
             if (!res.ok) throw new Error();
             document.getElementById('syncStatus').textContent = '🟢 Синхронизировано через GitHub';
         } catch (e) {
-            alert('Не удалось сохранить в GitHub! Проверь GIST_ID и токен.');
+            alert('Не удалось сохранить в GitHub! Проверь токен.');
         }
         isSaving = false;
     }
-
     function selectDay(idx) { state.selectedDay = idx; state.overridePerson = null; state.overrideReason = ''; saveToCloud(); }
 
     function useCard(player, type) {
+        if (currentUser.role !== 'admin' && currentUser.name !== player) {
+            alert('Ты можешь использовать только свои карточки!');
+            return;
+        }
         const d = state.selectedDay;
         const scheduled = SCHEDULE[d];
         if (scheduled !== player) { alert('Сейчас по графику день другого человека (' + scheduled + ')!'); return; }
@@ -165,6 +228,10 @@
     }
 
     function addBonus(player, type) {
+        if (currentUser.role !== 'admin' && currentUser.name !== player) {
+            alert('Начислять бонусы можно только себе (или через код Мамы / Общий)!');
+            return;
+        }
         const p = state.players[player];
         if (p.freedom + p.reverse >= 3) { alert('Максимум 3 карточки на руках!'); return; }
         p[type]++;
@@ -197,6 +264,10 @@
     }
 
     function resetGame() {
+        if (currentUser.role !== 'admin') {
+            alert('Сбрасывать игру можно только под кодом Мамы или Общим кодом!');
+            return;
+        }
         if (confirm('Точно сбросить все карточки и историю для всей семьи?')) {
             state = JSON.parse(JSON.stringify(DEFAULT_STATE));
             saveToCloud();
@@ -216,21 +287,24 @@
         const scheduled = SCHEDULE[state.selectedDay];
         document.getElementById('currentDutyName').textContent = state.overridePerson || scheduled;
         document.getElementById('dutyNote').textContent = state.overrideReason || ('По графику (' + DAYS[state.selectedDay] + ')');
+        document.getElementById('resetBtn').style.display = (currentUser.role === 'admin') ? 'block' : 'none';
+
         const playersList = document.getElementById('playersList');
         playersList.innerHTML = '';
         Object.keys(state.players).forEach(name => {
             const p = state.players[name];
             const total = p.freedom + p.reverse;
-            const isMyTurn = (scheduled === name && !state.overridePerson);
+            const canControl = (currentUser.role === 'admin' || currentUser.name === name);
+            const isMyTurn = (scheduled === name && !state.overridePerson && canControl);
             const div = document.createElement('div');
-            div.className = 'player-card';
-            div.innerHTML = `<div class="player-header"><span class="player-name">${name}</span><span class="card-count">Карт: ${total} / 3</span></div>` +
+            div.className = 'player-card' + (currentUser.name === name ? ' my-card' : '');
+            div.innerHTML = `<div class="player-header"><span class="player-name">${name} ${currentUser.name === name ? '(Вы)' : ''}</span><span class="card-count">Карт: ${total} / 3</span></div>` +
                 `<div class="cards-row">` +
                 `<button class="action-btn btn-freedom" ${p.freedom === 0 || !isMyTurn ? 'disabled' : ''} onclick="useCard('${name}', 'freedom')"><span>🕊️ Свобода (${p.freedom})</span><span style="font-size:10px;font-weight:400;">Скинуть на завтра</span></button>` +
                 `<button class="action-btn btn-reverse" ${p.reverse === 0 || !isMyTurn ? 'disabled' : ''} onclick="useCard('${name}', 'reverse')"><span>🔄 Реверс (${p.reverse})</span><span style="font-size:10px;font-weight:400;">Скинуть на вчера</span></button>` +
                 `</div><div class="bonus-row">` +
-                `<button class="btn-bonus" ${total >= 3 ? 'disabled' : ''} onclick="addBonus('${name}', 'freedom')">+1 Свобода (15 дн.)</button>` +
-                `<button class="btn-bonus" ${total >= 3 ? 'disabled' : ''} onclick="addBonus('${name}', 'reverse')">+1 Реверс (15 дн.)</button>` +
+                `<button class="btn-bonus" ${total >= 3 || !canControl ? 'disabled' : ''} onclick="addBonus('${name}', 'freedom')">+1 Свобода (15 дн.)</button>` +
+                `<button class="btn-bonus" ${total >= 3 || !canControl ? 'disabled' : ''} onclick="addBonus('${name}', 'reverse')">+1 Реверс (15 дн.)</button>` +
                 `</div>`;
             playersList.appendChild(div);
         });
@@ -238,9 +312,18 @@
         logList.innerHTML = state.logs.length ? state.logs.map(l => `<div class="log-item">${l}</div>`).join('') : 'Пока никто не тратил карточки.';
     }
 
-    render();
-    loadFromCloud();
-    setInterval(loadFromCloud, 4000);
+    function initApp() {
+        if (!currentUser) return;
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appScreen').style.display = 'block';
+        document.getElementById('currentUserLabel').textContent = currentUser.name;
+        render();
+        loadFromCloud();
+        if (syncTimer) clearInterval(syncTimer);
+        syncTimer = setInterval(loadFromCloud, 4000);
+    }
+
+    if (currentUser) initApp();
 </script>
 </body>
 </html>
