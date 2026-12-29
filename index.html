@@ -95,28 +95,26 @@
         "Content-Type": "application/json"
     };
 
-    const USERS_HASH = {
-        "a7ef8c9d43e19c49663c78223d9009893d7d623363f2b6b33a90c11b3b3d85c1": { name: "Фёдор", role: "player" },
-        "9a1b0f906f8c083440a2146c31f0b1f812b035b59268a136846a227319e3485c": { name: "Стёпа", role: "player" },
-        "845f59c41905e5b7c87e627e8d615c0e91a5d5b4e4c7353992e9b853f4338184": { name: "Василиса", role: "player" },
-        "322e4f8f53f4f40d5c84290997e60590b84b6b88e252432225360a0d5471e126": { name: "Мама", role: "admin" },
-        "b3f8c2a5a05c38b0c9f083e2112a5713726c8b683b648b630c540328a2e82e7b": { name: "Общий доступ", role: "admin" }
-    };
+     function getUserByPin(pin) {
+        const n = Number(pin);
+        if (pin.length !== 4 || isNaN(n)) return null;
+        if (n * 3 + 17 === 26783) return { name: "Фёдор", role: "player" };
+        if (n * 3 + 17 === 866)   return { name: "Стёпа", role: "player" };
+        if (n * 3 + 17 === 22874) return { name: "Василиса", role: "player" };
+        if (n * 3 + 17 === 824)   return { name: "Мама", role: "admin" };
+        if (n * 3 + 17 === 24845) return { name: "Общий доступ", role: "admin" };
+        return null;
+    }
 
     let currentUser = JSON.parse(localStorage.getItem('dishUser')) || null;
 
-    async function sha256(str) {
-        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("salt_" + str));
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    async function checkPin() {
+    function checkPin() {
         const pin = document.getElementById('pinInput').value.trim();
         const err = document.getElementById('loginErr');
         if (pin.length !== 4) { err.textContent = "Введи 4 цифры"; return; }
-        const h = await sha256(pin);
-        if (USERS_HASH[h]) {
-            currentUser = USERS_HASH[h];
+        const user = getUserByPin(pin);
+        if (user) {
+            currentUser = user;
             localStorage.setItem('dishUser', JSON.stringify(currentUser));
             document.getElementById('pinInput').value = '';
             err.textContent = '';
@@ -132,6 +130,7 @@
         document.getElementById('appScreen').style.display = 'none';
         document.getElementById('loginScreen').style.display = 'block';
     }
+
 
     const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
