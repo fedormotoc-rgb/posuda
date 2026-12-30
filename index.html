@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Битва за чистую раковину</title>
     <style>
-        :root { --bg: #f3f4f6; --card: #ffffff; --primary: #3b82f6; --freedom: #10b981; --reverse: #f59e0b; --text: #1f2937; --muted: #6b7280; }
+        :root { --bg: #f3f4f6; --card: #ffffff; --primary: #3b82f6; --freedom: #10b981; --reverse: #f59e0b; --shield: #6366f1; --help: #ec4899; --text: #1f2937; --muted: #6b7280; }
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body { background: var(--bg); color: var(--text); margin: 0; padding: 16px; padding-bottom: 40px; }
         .container { max-width: 480px; margin: 0 auto; }
@@ -15,29 +15,42 @@
         .logout-btn { background: #fee2e2; color: #dc2626; border: none; padding: 5px 10px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; }
         .box { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .box-title { font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.5px; }
-        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
-        .day-btn { padding: 10px 0; border: 1px solid #e5e7eb; background: #fff; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
-        .day-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        
+        /* Календарь */
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .cal-btn { background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; font-size: 13px; }
+        .cal-date-input { flex: 1; text-align: center; border: 1px solid #d1d5db; border-radius: 10px; padding: 7px; font-size: 14px; font-weight: 700; color: var(--text); background: #fff; }
+        .cal-display { text-align: center; font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+        .today-link { font-size: 12px; color: var(--primary); cursor: pointer; text-decoration: underline; margin-left: 6px; font-weight: 600; }
+
         .duty-status { text-align: center; padding: 12px; background: #eff6ff; border-radius: 12px; }
         .duty-person { font-size: 20px; font-weight: 800; color: var(--primary); margin: 4px 0; }
         .duty-note { font-size: 13px; color: var(--muted); }
+
         .player-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
         .player-card.my-card { border: 2px solid var(--primary); background: #f8fafc; }
         .player-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
         .player-name { font-weight: 700; font-size: 16px; }
         .card-count { font-size: 12px; background: #f3f4f6; padding: 4px 8px; border-radius: 8px; font-weight: 600; }
-        .cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .action-btn { border: none; border-radius: 10px; padding: 10px 8px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        
+        .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .action-btn { border: none; border-radius: 10px; padding: 9px 6px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
         .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
         .btn-freedom { background: var(--freedom); }
         .btn-reverse { background: var(--reverse); }
+        .btn-shield { background: var(--shield); }
+        .btn-help { background: var(--help); }
+
         .bonus-row { margin-top: 8px; display: flex; gap: 6px; }
-        .btn-bonus { flex: 1; background: #f3f4f6; color: var(--text); border: 1px solid #d1d5db; border-radius: 8px; padding: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-        .btn-bonus:disabled { opacity: 0.4; }
+        .bonus-select { flex: 1; padding: 6px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 12px; background: #fff; }
+        .btn-bonus { background: #1f2937; color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-bonus:disabled { opacity: 0.35; cursor: not-allowed; }
+
         .share-btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
-        .log-list { max-height: 150px; overflow-y: auto; font-size: 13px; color: var(--muted); }
+        .log-list { max-height: 160px; overflow-y: auto; font-size: 12px; color: var(--muted); }
         .log-item { padding: 6px 0; border-bottom: 1px solid #f3f4f6; }
         .reset-btn { width: 100%; background: none; border: 1px solid #d1d5db; color: var(--muted); padding: 10px; border-radius: 10px; font-size: 13px; cursor: pointer; margin-top: 8px; }
+
         .login-box { max-width: 340px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 20px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         .pin-input { width: 100%; font-size: 28px; text-align: center; letter-spacing: 8px; padding: 12px; border: 2px solid #d1d5db; border-radius: 12px; margin: 16px 0; font-weight: 700; }
         .pin-input:focus { outline: none; border-color: var(--primary); }
@@ -46,6 +59,7 @@
     </style>
 </head>
 <body>
+
 <div id="loginScreen" class="login-box">
     <div style="font-size: 40px; margin-bottom: 8px;">🔐</div>
     <h2 style="margin: 0 0 6px; font-size: 20px;">Семейный доступ</h2>
@@ -54,6 +68,7 @@
     <button class="login-btn" onclick="checkPin()">Войти</button>
     <div id="loginErr" class="login-err"></div>
 </div>
+
 <div id="appScreen" class="container" style="display: none;">
     <h1>🍽 Битва за чистую раковину</h1>
     <div class="sync-status" id="syncStatus">⏳ Подключение к GitHub...</div>
@@ -62,16 +77,24 @@
         <button class="logout-btn" onclick="logout()">Выйти</button>
     </div>
     <div class="box">
-        <div class="box-title">Кто моет сегодня?</div>
-        <div class="days-grid" id="daysGrid"></div>
+        <div class="box-title">Календарь дежурств</div>
+        <div class="cal-nav">
+            <button class="cal-btn" onclick="shiftDate(-1)">◀</button>
+            <input type="date" id="datePicker" class="cal-date-input" onchange="pickDate(this.value)">
+            <button class="cal-btn" onclick="shiftDate(1)">▶</button>
+        </div>
+        <div class="cal-display">
+            <span id="fullDateText">—</span>
+            <span class="today-link" onclick="goToday()">Сегодня</span>
+        </div>
         <div class="duty-status">
-            <div style="font-size: 12px; color: #6b7280;">Дежурный на выбранный день:</div>
+            <div style="font-size: 12px; color: #6b7280;">Кто моет посуду в этот день:</div>
             <div class="duty-person" id="currentDutyName">—</div>
             <div class="duty-note" id="dutyNote">По стандартному графику</div>
         </div>
     </div>
     <div class="box">
-        <div class="box-title">Карточки игроков (макс. 3 шт.)</div>
+        <div class="box-title">Карточки игроков (макс. 4 шт.)</div>
         <div id="playersList"></div>
     </div>
     <div class="box">
@@ -95,7 +118,7 @@
         "Content-Type": "application/json"
     };
 
-     function getUserByPin(pin) {
+    function getUserByPin(pin) {
         const n = Number(pin);
         if (pin.length !== 4 || isNaN(n)) return null;
         if (n * 3 + 17 === 26783) return { name: "Фёдор", role: "player" };
@@ -131,21 +154,45 @@
         document.getElementById('loginScreen').style.display = 'block';
     }
 
-
-    const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
     const SCHEDULE = ['Стёпа', 'Василиса', 'Фёдор', 'Стёпа', 'Фёдор', 'Мама', 'Василиса'];
+
+    function getTodayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function parseDateStr(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+
+    function getDayIdx(dateStr) {
+        const dt = parseDateStr(dateStr);
+        return (dt.getDay() + 6) % 7;
+    }
+
+    function formatHumanDate(dateStr) {
+        const dt = parseDateStr(dateStr);
+        const dayIdx = (dt.getDay() + 6) % 7;
+        return `${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]} ${dt.getFullYear()} г. (${DAYS_SHORT[dayIdx]})`;
+    }
+
     const DEFAULT_STATE = {
-        selectedDay: (new Date().getDay() + 6) % 7,
-        overridePerson: null,
-        overrideReason: '',
+        overrides: {},
         players: {
-            'Стёпа': { freedom: 1, reverse: 1 },
-            'Василиса': { freedom: 1, reverse: 1 },
-            'Фёдор': { freedom: 1, reverse: 1 }
+            'Стёпа': { freedom: 1, reverse: 1, shield: 1, help: 1 },
+            'Василиса': { freedom: 1, reverse: 1, shield: 1, help: 1 },
+            'Фёдор': { freedom: 1, reverse: 1, shield: 1, help: 1 }
         },
         logs: []
     };
 
+    let selectedDate = getTodayStr();
     let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let isSaving = false;
     let syncTimer = null;
@@ -160,7 +207,12 @@
             const parsed = content ? JSON.parse(content) : {};
             if (parsed && parsed.players) {
                 state = parsed;
+                if (!state.overrides) state.overrides = {};
                 if (!state.logs) state.logs = [];
+                Object.keys(state.players).forEach(p => {
+                    if (state.players[p].shield === undefined) state.players[p].shield = 1;
+                    if (state.players[p].help === undefined) state.players[p].help = 1;
+                });
             } else {
                 await saveToCloud();
             }
@@ -198,62 +250,114 @@
         }
         isSaving = false;
     }
-    function selectDay(idx) { state.selectedDay = idx; state.overridePerson = null; state.overrideReason = ''; saveToCloud(); }
+
+    function shiftDate(delta) {
+        const dt = parseDateStr(selectedDate);
+        dt.setDate(dt.getDate() + delta);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        selectedDate = `${y}-${m}-${d}`;
+        render();
+    }
+
+    function pickDate(val) {
+        if (!val) return;
+        selectedDate = val;
+        render();
+    }
+
+    function goToday() {
+        selectedDate = getTodayStr();
+        render();
+    }
+    function getNextPlayer(dayIdx) {
+        for (let i = 1; i <= 7; i++) {
+            const p = SCHEDULE[(dayIdx + i) % 7];
+            if (p !== 'Мама') return p;
+        }
+        return 'Стёпа';
+    }
 
     function useCard(player, type) {
         if (currentUser.role !== 'admin' && currentUser.name !== player) {
             alert('Ты можешь использовать только свои карточки!');
             return;
         }
-        const d = state.selectedDay;
-        const scheduled = SCHEDULE[d];
-        if (scheduled !== player) { alert('Сейчас по графику день другого человека (' + scheduled + ')!'); return; }
+        const dayIdx = getDayIdx(selectedDate);
+        const scheduled = SCHEDULE[dayIdx];
+        const ov = state.overrides[selectedDate];
+        const shortDate = selectedDate.split('-').reverse().join('.');
+
         if (type === 'freedom') {
-            if (d === 4) { alert('Нельзя использовать в пятницу — завтра дежурит Мама!'); return; }
-            const nextPerson = SCHEDULE[(d + 1) % 7];
+            if (ov || scheduled !== player) { alert('«Свободу» можно применить только в свой обычный день до замен!'); return; }
+            if (dayIdx === 4) { alert('Нельзя использовать в пятницу — завтра дежурит Мама!'); return; }
+            const nextPerson = SCHEDULE[(dayIdx + 1) % 7];
             state.players[player].freedom--;
-            state.overridePerson = nextPerson;
-            state.overrideReason = player + ' скинул(а) дежурство («Свобода»)';
-            addLog('🕊️ ' + DAYS[d] + ': ' + player + ' применил(а) «Свободу» → моет ' + nextPerson);
+            state.overrides[selectedDate] = { person: nextPerson, reason: player + ' скинул(а) дежурство («Свобода»)', target: nextPerson, by: player };
+            addLog(`🕊️ [${shortDate}] ${player} применил(а) «Свободу» → моет ${nextPerson}`);
         } else if (type === 'reverse') {
-            if (d === 6) { alert('Нельзя использовать в воскресенье — вчера дежурила Мама!'); return; }
-            const prevPerson = SCHEDULE[(d + 6) % 7];
+            if (ov || scheduled !== player) { alert('«Реверс» можно применить только в свой обычный день до замен!'); return; }
+            if (dayIdx === 6) { alert('Нельзя использовать в воскресенье — вчера дежурила Мама!'); return; }
+            const prevPerson = SCHEDULE[(dayIdx + 6) % 7];
             state.players[player].reverse--;
-            state.overridePerson = prevPerson;
-            state.overrideReason = player + ' развернул(а) очередь («Реверс»)';
-            addLog('🔄 ' + DAYS[d] + ': ' + player + ' применил(а) «Реверс» → моет ' + prevPerson);
+            state.overrides[selectedDate] = { person: prevPerson, reason: player + ' развернул(а) очередь («Реверс»)', target: prevPerson, by: player };
+            addLog(`🔄 [${shortDate}] ${player} применил(а) «Реверс» → моет ${prevPerson}`);
+        } else if (type === 'shield') {
+            if (!ov || ov.target !== player) { alert('«Щит» можно активировать только когда на тебя перекинули чужое дежурство!'); return; }
+            const ricochetTo = getNextPlayer(dayIdx);
+            state.players[player].shield--;
+            state.overrides[selectedDate] = { person: ricochetTo, reason: `${player} отразил(а) удар «Щитом» → рикошет на ${ricochetTo}`, target: ricochetTo, by: player };
+            addLog(`🛡️ [${shortDate}] ${player} отразил(а) подставу «Щитом» → моет ${ricochetTo}`);
+        } else if (type === 'help') {
+            if (ov || scheduled !== player) { alert('«Помощь друга» можно применить только в свой обычный день!'); return; }
+            const others = Object.keys(state.players).filter(n => n !== player);
+            const choice = prompt(`Кого позвать на помощь (50/50)? Введи имя: ${others.join(' или ')}`, others[0]);
+            if (!choice) return;
+            const partner = others.find(n => n.toLowerCase() === choice.trim().toLowerCase());
+            if (!partner) { alert(`Неверное имя! Нужно ввести: ${others.join(' или ')}`); return; }
+            state.players[player].help--;
+            state.overrides[selectedDate] = { person: `${player} + ${partner}`, reason: `${player} позвал(а) на помощь ${partner} (50/50)`, target: null, by: player };
+            addLog(`🤝 [${shortDate}] ${player} применил(а) «Помощь друга» → моют вдвоём с ${partner}`);
         }
         saveToCloud();
     }
 
-    function addBonus(player, type) {
+    function addBonus(player) {
         if (currentUser.role !== 'admin' && currentUser.name !== player) {
             alert('Начислять бонусы можно только себе (или через код Мамы / Общий)!');
             return;
         }
         const p = state.players[player];
-        if (p.freedom + p.reverse >= 3) { alert('Максимум 3 карточки на руках!'); return; }
+        const total = p.freedom + p.reverse + p.shield + p.help;
+        if (total >= 4) { alert('Максимум 4 карточки на руках!'); return; }
+        const sel = document.getElementById('bonusSel_' + player);
+        const type = sel ? sel.value : 'freedom';
+        const names = { freedom: '«Свободу»', reverse: '«Реверс»', shield: '«Щит»', help: '«Помощь друга»' };
         p[type]++;
-        addLog('🏆 ' + player + ' получил(а) бонус: +1 ' + (type === 'freedom' ? '«Свободу»' : '«Реверс»'));
+        const shortDate = selectedDate.split('-').reverse().join('.');
+        addLog(`🏆 [${shortDate}] ${player} получил(а) бонус (15 дн.): +1 ${names[type]}`);
         saveToCloud();
     }
 
     function addLog(text) {
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        state.logs.unshift('[' + time + '] ' + text);
-        if (state.logs.length > 20) state.logs.pop();
+        state.logs.unshift(`[${time}] ${text}`);
+        if (state.logs.length > 25) state.logs.pop();
     }
 
     function copyReport() {
-        const scheduled = SCHEDULE[state.selectedDay];
-        const current = state.overridePerson || scheduled;
-        const reason = state.overrideReason ? ` (${state.overrideReason})` : '';
-        let text = `🍽 *Битва за чистую раковину (${DAYS[state.selectedDay]})*\n`;
-        text += `🧼 Сегодня моет: *${current}*${reason}\n\n`;
-        text += `🃏 *Остаток карточек:*\n`;
+        const dayIdx = getDayIdx(selectedDate);
+        const scheduled = SCHEDULE[dayIdx];
+        const ov = state.overrides[selectedDate];
+        const current = ov ? ov.person : scheduled;
+        const reason = ov ? ` (${ov.reason})` : '';
+        let text = `🍽 *Битва за чистую раковину — ${formatHumanDate(selectedDate)}*\n`;
+        text += `🧼 Моет посуду: *${current}*${reason}\n\n`;
+        text += `🃏 *Карточки на руках:*\n`;
         Object.keys(state.players).forEach(name => {
             const p = state.players[name];
-            text += `• ${name}: 🕊️ ${p.freedom} | 🔄 ${p.reverse}\n`;
+            text += `• ${name}: 🕊️${p.freedom} | 🔄${p.reverse} | 🛡️${p.shield} | 🤝${p.help}\n`;
         });
         navigator.clipboard.writeText(text).then(() => {
             alert('Отчет скопирован! Теперь просто вставь его в чат MAX.');
@@ -267,46 +371,70 @@
             alert('Сбрасывать игру можно только под кодом Мамы или Общим кодом!');
             return;
         }
-        if (confirm('Точно сбросить все карточки и историю для всей семьи?')) {
+        if (confirm('Точно сбросить все карточки, календарь и историю для всей семьи?')) {
             state = JSON.parse(JSON.stringify(DEFAULT_STATE));
             saveToCloud();
         }
     }
 
     function render() {
-        const daysGrid = document.getElementById('daysGrid');
-        daysGrid.innerHTML = '';
-        DAYS.forEach((day, idx) => {
-            const btn = document.createElement('button');
-            btn.className = 'day-btn' + (idx === state.selectedDay ? ' active' : '');
-            btn.textContent = day;
-            btn.onclick = () => selectDay(idx);
-            daysGrid.appendChild(btn);
-        });
-        const scheduled = SCHEDULE[state.selectedDay];
-        document.getElementById('currentDutyName').textContent = state.overridePerson || scheduled;
-        document.getElementById('dutyNote').textContent = state.overrideReason || ('По графику (' + DAYS[state.selectedDay] + ')');
+        document.getElementById('datePicker').value = selectedDate;
+        document.getElementById('fullDateText').textContent = formatHumanDate(selectedDate);
+
+        const dayIdx = getDayIdx(selectedDate);
+        const scheduled = SCHEDULE[dayIdx];
+        const ov = state.overrides[selectedDate];
+
+        document.getElementById('currentDutyName').textContent = ov ? ov.person : scheduled;
+        document.getElementById('dutyNote').textContent = ov ? ov.reason : 'По стандартному графику';
         document.getElementById('resetBtn').style.display = (currentUser.role === 'admin') ? 'block' : 'none';
 
         const playersList = document.getElementById('playersList');
         playersList.innerHTML = '';
         Object.keys(state.players).forEach(name => {
             const p = state.players[name];
-            const total = p.freedom + p.reverse;
+            const total = p.freedom + p.reverse + p.shield + p.help;
             const canControl = (currentUser.role === 'admin' || currentUser.name === name);
-            const isMyTurn = (scheduled === name && !state.overridePerson && canControl);
+            const isNormalTurn = (scheduled === name && !ov && canControl);
+            const canShield = (ov && ov.target === name && canControl && p.shield > 0);
+
             const div = document.createElement('div');
             div.className = 'player-card' + (currentUser.name === name ? ' my-card' : '');
-            div.innerHTML = `<div class="player-header"><span class="player-name">${name} ${currentUser.name === name ? '(Вы)' : ''}</span><span class="card-count">Карт: ${total} / 3</span></div>` +
-                `<div class="cards-row">` +
-                `<button class="action-btn btn-freedom" ${p.freedom === 0 || !isMyTurn ? 'disabled' : ''} onclick="useCard('${name}', 'freedom')"><span>🕊️ Свобода (${p.freedom})</span><span style="font-size:10px;font-weight:400;">Скинуть на завтра</span></button>` +
-                `<button class="action-btn btn-reverse" ${p.reverse === 0 || !isMyTurn ? 'disabled' : ''} onclick="useCard('${name}', 'reverse')"><span>🔄 Реверс (${p.reverse})</span><span style="font-size:10px;font-weight:400;">Скинуть на вчера</span></button>` +
-                `</div><div class="bonus-row">` +
-                `<button class="btn-bonus" ${total >= 3 || !canControl ? 'disabled' : ''} onclick="addBonus('${name}', 'freedom')">+1 Свобода (15 дн.)</button>` +
-                `<button class="btn-bonus" ${total >= 3 || !canControl ? 'disabled' : ''} onclick="addBonus('${name}', 'reverse')">+1 Реверс (15 дн.)</button>` +
-                `</div>`;
+            div.innerHTML = `
+                <div class="player-header">
+                    <span class="player-name">${name} ${currentUser.name === name ? '(Вы)' : ''}</span>
+                    <span class="card-count">Карт: ${total} / 4</span>
+                </div>
+                <div class="cards-grid">
+                    <button class="action-btn btn-freedom" ${p.freedom === 0 || !isNormalTurn ? 'disabled' : ''} onclick="useCard('${name}', 'freedom')">
+                        <span>🕊️ Свобода (${p.freedom})</span>
+                        <span style="font-size:10px;font-weight:400;">Скинуть на завтра</span>
+                    </button>
+                    <button class="action-btn btn-reverse" ${p.reverse === 0 || !isNormalTurn ? 'disabled' : ''} onclick="useCard('${name}', 'reverse')">
+                        <span>🔄 Реверс (${p.reverse})</span>
+                        <span style="font-size:10px;font-weight:400;">Скинуть на вчера</span>
+                    </button>
+                    <button class="action-btn btn-shield" ${!canShield ? 'disabled' : ''} onclick="useCard('${name}', 'shield')">
+                        <span>🛡️ Щит (${p.shield})</span>
+                        <span style="font-size:10px;font-weight:400;">Отразить подставу</span>
+                    </button>
+                    <button class="action-btn btn-help" ${p.help === 0 || !isNormalTurn ? 'disabled' : ''} onclick="useCard('${name}', 'help')">
+                        <span>🤝 Помощь (${p.help})</span>
+                        <span style="font-size:10px;font-weight:400;">Помыть вдвоём</span>
+                    </button>
+                </div>
+                <div class="bonus-row">
+                    <select id="bonusSel_${name}" class="bonus-select" ${total >= 4 || !canControl ? 'disabled' : ''}>
+                        <option value="freedom">🕊️ Свобода</option>
+                        <option value="reverse">🔄 Реверс</option>
+                        <option value="shield">🛡️ Щит</option>
+                        <option value="help">🤝 Помощь друга</option>
+                    </select>
+                    <button class="btn-bonus" ${total >= 4 || !canControl ? 'disabled' : ''} onclick="addBonus('${name}')">+1 Бонус (15 дн.)</button>
+                </div>`;
             playersList.appendChild(div);
         });
+
         const logList = document.getElementById('logList');
         logList.innerHTML = state.logs.length ? state.logs.map(l => `<div class="log-item">${l}</div>`).join('') : 'Пока никто не тратил карточки.';
     }
@@ -319,10 +447,9 @@
         render();
         loadFromCloud();
         if (syncTimer) clearInterval(syncTimer);
-        syncTimer = setInterval(loadFromCloud, 4000);
-    }
-
-    if (currentUser) initApp();
+syncTimer = setInterval(loadFromCloud, 4000);
+}
+if (currentUser) initApp();
 </script>
 </body>
 </html>
